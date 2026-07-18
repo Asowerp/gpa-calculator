@@ -205,7 +205,7 @@ W
     return `${String(start).padStart(2, "0")}-${String(end).padStart(2, "0")}`;
   });
 
-  const statusTokens = new Set(["W", "I", "EX", "EXEMPT", "EXEMPTION", "退课", "缓考", "免修", "合格", "不合格", "P", "F", "PASS", "FAIL"]);
+  const statusTokens = new Set(["W", "I", "IP", "EX", "EXEMPT", "EXEMPTION", "退课", "缓考", "免修", "合格", "不合格", "P", "F", "PASS", "FAIL"]);
   const metaTokens = new Set([
     "专业必修",
     "专业选修",
@@ -267,7 +267,7 @@ W
     if (upper === "EX" || upper === "EXEMPT" || upper === "EXEMPTION" || raw === "免修") {
       return "EX";
     }
-    if (upper === "P" || upper === "PASS" || raw === "合格") {
+    if (upper === "P" || upper === "IP" || upper === "PASS" || raw === "合格") {
       return "合格";
     }
     if (upper === "F" || upper === "FAIL" || raw === "不合格") {
@@ -349,9 +349,9 @@ W
 
   function rainbowGradient(dark) {
     if (dark) {
-      return "linear-gradient(90deg, hsl(0, 54%, 67%) 0%, hsl(28, 58%, 67%) 8.33%, hsl(55, 58%, 69%) 16.66%, hsl(104, 46%, 67%) 25%, hsl(158, 44%, 66%) 33.33%, hsl(206, 48%, 68%) 41.66%, hsl(258, 44%, 71%) 50%, hsl(306, 48%, 70%) 58.33%, hsl(258, 44%, 71%) 66.66%, hsl(206, 48%, 68%) 75%, hsl(158, 44%, 66%) 83.33%, hsl(55, 58%, 69%) 91.66%, hsl(0, 54%, 67%) 100%)";
+      return "linear-gradient(90deg, hsl(48, 58%, 68%) 0%, hsl(72, 48%, 67%) 8.33%, hsl(112, 45%, 66%) 16.66%, hsl(156, 44%, 66%) 25%, hsl(190, 48%, 68%) 33.33%, hsl(224, 46%, 70%) 41.66%, hsl(258, 44%, 72%) 50%, hsl(292, 44%, 71%) 58.33%, hsl(258, 44%, 72%) 66.66%, hsl(224, 46%, 70%) 75%, hsl(190, 48%, 68%) 83.33%, hsl(112, 45%, 66%) 91.66%, hsl(48, 58%, 68%) 100%)";
     }
-    return "linear-gradient(90deg, hsl(0, 62%, 77%) 0%, hsl(30, 66%, 76%) 8.33%, hsl(56, 68%, 78%) 16.66%, hsl(104, 56%, 75%) 25%, hsl(158, 52%, 74%) 33.33%, hsl(204, 54%, 76%) 41.66%, hsl(258, 50%, 79%) 50%, hsl(308, 54%, 78%) 58.33%, hsl(258, 50%, 79%) 66.66%, hsl(204, 54%, 76%) 75%, hsl(158, 52%, 74%) 83.33%, hsl(56, 68%, 78%) 91.66%, hsl(0, 62%, 77%) 100%)";
+    return "linear-gradient(90deg, hsl(48, 68%, 78%) 0%, hsl(72, 58%, 76%) 8.33%, hsl(112, 56%, 74%) 16.66%, hsl(156, 54%, 74%) 25%, hsl(190, 56%, 76%) 33.33%, hsl(224, 54%, 78%) 41.66%, hsl(258, 50%, 80%) 50%, hsl(292, 52%, 79%) 58.33%, hsl(258, 50%, 80%) 66.66%, hsl(224, 54%, 78%) 75%, hsl(190, 56%, 76%) 83.33%, hsl(112, 56%, 74%) 91.66%, hsl(48, 68%, 78%) 100%)";
   }
 
   function scoreGradient(score) {
@@ -415,6 +415,40 @@ W
       const right = semesterOrderKey(b[0]);
       return right.localeCompare(left, "zh-CN");
     });
+  }
+
+  function scoreSortKey(course) {
+    const normalized = normalizeScore(course.score);
+    const number = Number(normalized);
+    if (Number.isFinite(number)) {
+      return { bucket: 0, value: -number };
+    }
+
+    const statusOrder = {
+      "合格": 0,
+      EX: 1,
+      I: 2,
+      W: 3,
+      "不合格": 4,
+      "": 5
+    };
+
+    return { bucket: 1, value: statusOrder[normalized] ?? 6 };
+  }
+
+  function compareCoursesByScore(a, b) {
+    const left = scoreSortKey(a);
+    const right = scoreSortKey(b);
+
+    if (left.bucket !== right.bucket) {
+      return left.bucket - right.bucket;
+    }
+
+    if (left.value !== right.value) {
+      return left.value - right.value;
+    }
+
+    return a.id - b.id;
   }
 
   function calcStats(list) {
@@ -526,6 +560,7 @@ W
 
   function renderSemester(semester, list) {
     const stats = calcStats(list);
+    const sortedList = [...list].sort(compareCoursesByScore);
     const passedCredits = `${stats.passedCredits}`;
     const avgText = formatNumber(stats.avgScore, 2);
     const gpaText = formatNumber(stats.gpa, 2);
@@ -546,7 +581,7 @@ W
             <div class="avg">绩点 ${gpaText}</div>
           </div>
         </header>
-        <div class="course-list">${list.map(renderCourse).join("")}</div>
+        <div class="course-list">${sortedList.map(renderCourse).join("")}</div>
       </section>
     `;
   }
