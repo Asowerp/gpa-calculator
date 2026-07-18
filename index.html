@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>北京大学 GPA 计算器</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="top-panel">
+    <h1>北京大学 GPA 计算器</h1>
+    <p class="subtitle">支持手动添加/删除课程，粘贴成绩单自动识别，并按 GPA(x)=4−3(100−x)²/1600 计算。颜色按百分制从60分红色连续过渡到100分绿色。</p>
+  </header>
+
+  <section class="control-grid" aria-label="课程输入和汇总">
+    <article class="card">
+      <h2>手动添加课程</h2>
+      <p class="formula">分数可填 0–100，也可填 W / I / EX / 缓考 / 免修 / 合格 / 不合格；合格/不合格在展示区显示为 P/F。</p>
+
+      <form id="courseForm" class="form-row">
+        <div>
+          <label for="courseName">课程名称</label>
+          <input id="courseName" placeholder="例如：金融工程概论" autocomplete="off">
+        </div>
+        <div>
+          <label>选课学期</label>
+          <div class="semester-select">
+            <select id="semesterYear" aria-label="选课学年"></select>
+            <select id="semesterTerm" aria-label="选课学期">
+              <option value="1">1学期</option>
+              <option value="2">2学期</option>
+              <option value="3">3学期</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="credits">学分</label>
+          <input id="credits" type="number" min="0" step="1" placeholder="3">
+        </div>
+        <div>
+          <label for="score">分数/状态</label>
+          <input id="score" placeholder="92 / W / EX / 合格" autocomplete="off">
+        </div>
+        <button type="submit">添加</button>
+      </form>
+
+      <div class="button-row">
+        <button id="addBlankBtn" class="secondary" type="button">添加空白行</button>
+        <button id="loadSampleBtn" class="secondary" type="button">载入当前成绩单示例</button>
+        <button id="clearAllBtn" class="danger" type="button">清空全部</button>
+      </div>
+      <div id="notice" class="notice" role="status"></div>
+    </article>
+
+    <article class="card">
+      <h2>汇总结果</h2>
+      <div class="summary">
+        <div class="stat">
+          <div class="name">总修读通过<br>学分</div>
+          <div id="totalPassedCredits" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="name">计 GPA<br>学分</div>
+          <div id="totalGpaCredits" class="value">0</div>
+        </div>
+        <div class="stat">
+          <div class="name">总 GPA</div>
+          <div id="totalGpa" class="value">—</div>
+        </div>
+        <div class="stat">
+          <div class="name">总均分</div>
+          <div id="totalAvgScore" class="value">—</div>
+        </div>
+        <div class="stat">
+          <div class="name">课程数</div>
+          <div id="courseCount" class="value">0</div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="control-grid transcript-grid" aria-label="成绩单识别">
+    <article class="card transcript-card">
+      <h2>粘贴成绩单文本自动识别</h2>
+      <textarea id="rawText" placeholder="把成绩单文本整段粘贴到这里，例如包含“25-26学年度1学期 / 3 学分 / 课程名 / 分数”等内容。"></textarea>
+      <div class="button-row">
+        <button id="parseAppendBtn" type="button">识别并追加</button>
+        <button id="parseReplaceBtn" type="button">识别并覆盖当前表格</button>
+      </div>
+      <div id="parsePreview" class="parse-preview" aria-live="polite"></div>
+    </article>
+  </section>
+
+  <main class="gradebook-wrap">
+    <h2 class="gradebook-title">成绩展示</h2>
+    <div id="gradebook"></div>
+  </main>
+
+  <dialog id="editDialog">
+    <form id="editForm" class="dialog-card">
+      <h2>编辑课程</h2>
+      <div class="dialog-grid">
+        <div class="span-2">
+          <label for="editName">课程名称</label>
+          <input id="editName" autocomplete="off">
+        </div>
+        <div>
+          <label>学期</label>
+          <div class="semester-select">
+            <select id="editSemesterYear" aria-label="编辑学年"></select>
+            <select id="editSemesterTerm" aria-label="编辑学期">
+              <option value="1">1学期</option>
+              <option value="2">2学期</option>
+              <option value="3">3学期</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="editCredits">学分</label>
+          <input id="editCredits" type="number" min="0" step="1">
+        </div>
+        <div>
+          <label for="editScore">分数/状态</label>
+          <input id="editScore" autocomplete="off">
+        </div>
+        <div class="span-2">
+          <label for="editMeta">课程性质/教师等备注</label>
+          <input id="editMeta" placeholder="例如：任选 - 张三（经济学院）" autocomplete="off">
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button id="cancelEditBtn" class="secondary" type="button">取消</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
